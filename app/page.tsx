@@ -1,8 +1,21 @@
-import { createMember, setMemberRank, toggleMemberStatus } from '@/app/actions';
+import {
+  createMember,
+  setMemberRank,
+  signInWithEmail,
+  signOut,
+  signUpWithEmail,
+  toggleMemberStatus
+} from '@/app/actions';
+import { createServerSupabaseClient } from '@/lib/supabase-auth';
 import { supabaseAdmin } from '@/lib/supabase';
 import { ClanMember, ClanRank } from '@/types/clan';
 
 const RANKS: ClanRank[] = ['leader', 'officer', 'veteran', 'member', 'recruit'];
+
+type SearchParams = Record<string, string | string[] | undefined>;
+type PageProps = {
+  searchParams?: SearchParams | Promise<SearchParams>;
+};
 
 async function getMembers(): Promise<ClanMember[]> {
   const { data, error } = await supabaseAdmin
@@ -18,22 +31,74 @@ async function getMembers(): Promise<ClanMember[]> {
   return data ?? [];
 }
 
-export default async function HomePage() {
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function Alert({ type, message }: { type: 'error' | 'info'; message: string }) {
+  return <div className={`alert ${type === 'error' ? 'alert-error' : 'alert-info'}`}>{message}</div>;
+}
+
+function AuthCard({ errorMessage, infoMessage }: { errorMessage?: string; infoMessage?: string }) {
+  return (
+    <main className="container">
+      <section className="card">
+        <h1>Clan Manager Login</h1>
+        <p>Use your email to sign in or create an account.</p>
+        {errorMessage ? <Alert type="error" message={errorMessage} /> : null}
+        {infoMessage ? <Alert type="info" message={infoMessage} /> : null}
+        <div className="grid-form">
+          <form action={signInWithEmail} className="grid-form">
+            <input type="email" name="email" placeholder="Email" required />
+            <input type="password" name="password" placeholder="Password" required minLength={6} />
+            <button type="submit">Sign in</button>
+          </form>
+          <form action={signUpWithEmail} className="grid-form">
+            <input type="email" name="email" placeholder="Email" required />
+            <input type="password" name="password" placeholder="Password" required minLength={6} />
+            <button type="submit">Sign up</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default async function HomePage({ searchParams }: PageProps) {
+  const params = await Promise.resolve(searchParams ?? {});
+  const errorMessage = firstParam(params.error);
+  const infoMessage = firstParam(params.info);
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return <AuthCard errorMessage={errorMessage} infoMessage={infoMessage} />;
+  }
+
   const members = await getMembers();
 
   return (
     <main className="container">
       <header>
-        <h1>Учет участников игрового клана</h1>
-        <p>Vercel + Supabase панель для набора, ролей и активности.</p>
+        <h1>Clan Members Dashboard</h1>
+        <p>Logged in as {user.email}</p>
+        <form action={signOut}>
+          <button type="submit">Sign out</button>
+        </form>
       </header>
 
+      {errorMessage ? <Alert type="error" message={errorMessage} /> : null}
+      {infoMessage ? <Alert type="info" message={infoMessage} /> : null}
+
       <section className="card">
-        <h2>Добавить участника</h2>
+        <h2>Add Member</h2>
         <form action={createMember} className="grid-form">
-          <input name="nickname" placeholder="Никнейм" required />
-          <input name="discord_tag" placeholder="Discord (например user#1234)" />
-          <input name="game_uid" placeholder="Игровой ID" />
+          <input name="nickname" placeholder="Nickname" required />
+          <input name="discord_tag" placeholder="Discord (example user#1234)" />
+          <input name="game_uid" placeholder="Game ID" />
           <select name="rank" defaultValue="member">
             {RANKS.map((rank) => (
               <option key={rank} value={rank}>
@@ -41,25 +106,25 @@ export default async function HomePage() {
               </option>
             ))}
           </select>
-          <input name="timezone" placeholder="Часовой пояс (например Europe/Moscow)" />
-          <textarea name="notes" placeholder="Заметки" rows={3} />
-          <button type="submit">Сохранить</button>
+          <input name="timezone" placeholder="Timezone (example Europe/Moscow)" />
+          <textarea name="notes" placeholder="Notes" rows={3} />
+          <button type="submit">Save</button>
         </form>
       </section>
 
       <section className="card">
-        <h2>Состав клана ({members.length})</h2>
+        <h2>Clan Members ({members.length})</h2>
         <div className="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Ник</th>
+                <th>Nickname</th>
                 <th>Discord</th>
-                <th>Игровой ID</th>
-                <th>Ранг</th>
-                <th>Дата вступления</th>
-                <th>Статус</th>
-                <th>Действия</th>
+                <th>Game ID</th>
+                <th>Rank</th>
+                <th>Joined</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -78,7 +143,7 @@ export default async function HomePage() {
                           </option>
                         ))}
                       </select>
-                      <button type="submit">Сохранить ранг</button>
+                      <button type="submit">Save rank</button>
                     </form>
                   </td>
                   <td>{member.joined_at}</td>
@@ -87,7 +152,7 @@ export default async function HomePage() {
                     <form action={toggleMemberStatus}>
                       <input type="hidden" name="id" value={member.id} />
                       <input type="hidden" name="active" value={String(member.active)} />
-                      <button type="submit">{member.active ? 'Архивировать' : 'Восстановить'}</button>
+                      <button type="submit">{member.active ? 'Archive' : 'Restore'}</button>
                     </form>
                   </td>
                 </tr>

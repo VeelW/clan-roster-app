@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: light;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   --bg: #f3f6fb;
@@ -120,4 +120,23 @@ td form {
   td {
     font-size: 0.9rem;
   }
+}
+
+.alert {
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.alert-error {
+  background: #fff2f2;
+  border-color: #ffcaca;
+  color: #9f1239;
+}
+
+.alert-info {
+  background: #eef6ff;
+  border-color: #c7ddff;
+  color: #1e3a8a;
 }

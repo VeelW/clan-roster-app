@@ -1,4 +1,4 @@
-﻿# Clan Manager (Vercel + Supabase)
+# Clan Manager (Vercel + Supabase)
 
 Веб-приложение для игрового клана: хранение участников, рангов и базовой активности.
 
@@ -64,3 +64,17 @@ npm run dev
 - TypeScript
 - Supabase PostgreSQL
 - Vercel
+
+## Email authentication
+
+This project now supports Supabase Auth (email + password).
+
+1. Open Supabase -> Authentication -> Providers -> Email.
+2. Enable Email provider.
+3. (Optional) Disable "Confirm email" for faster testing.
+4. Keep these env vars in local and Vercel:
+   - NEXT_PUBLIC_SUPABASE_URL
+   - NEXT_PUBLIC_SUPABASE_ANON_KEY
+   - SUPABASE_SERVICE_ROLE_KEY
+
+After deployment, unauthenticated users will see login/signup forms on the main page.
