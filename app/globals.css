@@ -140,3 +140,7 @@ td form {
   border-color: #c7ddff;
   color: #1e3a8a;
 }
+.captcha-wrap {
+  width: 100%;
+  overflow-x: auto;
+}

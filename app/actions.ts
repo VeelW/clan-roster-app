@@ -48,6 +48,10 @@ function info(message: string): never {
   redirect(urlWithMessage('info', message) as any);
 }
 
+function getCaptchaToken(formData: FormData) {
+  return String(formData.get('captcha_token') ?? formData.get('cf-turnstile-response') ?? '').trim();
+}
+
 async function requireUser() {
   const supabase = await createServerSupabaseClient();
   const {
@@ -65,13 +69,24 @@ async function requireUser() {
 export async function signInWithEmail(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '').trim();
+  const captchaToken = getCaptchaToken(formData);
 
   if (!email || !password) {
     fail('Email and password are required.');
   }
 
+  if (!captchaToken) {
+    fail('Please complete CAPTCHA challenge.');
+  }
+
   const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: {
+      captchaToken
+    }
+  });
 
   if (error) {
     fail(error.message);
@@ -84,13 +99,24 @@ export async function signInWithEmail(formData: FormData) {
 export async function signUpWithEmail(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '').trim();
+  const captchaToken = getCaptchaToken(formData);
 
   if (!email || !password) {
     fail('Email and password are required.');
   }
 
+  if (!captchaToken) {
+    fail('Please complete CAPTCHA challenge.');
+  }
+
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      captchaToken
+    }
+  });
 
   if (error) {
     fail(error.message);

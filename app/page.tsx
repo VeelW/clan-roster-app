@@ -39,7 +39,17 @@ function Alert({ type, message }: { type: 'error' | 'info'; message: string }) {
   return <div className={`alert ${type === 'error' ? 'alert-error' : 'alert-info'}`}>{message}</div>;
 }
 
-function AuthCard({ errorMessage, infoMessage }: { errorMessage?: string; infoMessage?: string }) {
+function AuthCard({
+  errorMessage,
+  infoMessage,
+  captchaSiteKey
+}: {
+  errorMessage?: string;
+  infoMessage?: string;
+  captchaSiteKey?: string;
+}) {
+  const captchaEnabled = Boolean(captchaSiteKey);
+
   return (
     <main className="container">
       <section className="card">
@@ -47,15 +57,39 @@ function AuthCard({ errorMessage, infoMessage }: { errorMessage?: string; infoMe
         <p>Use your email to sign in or create an account.</p>
         {errorMessage ? <Alert type="error" message={errorMessage} /> : null}
         {infoMessage ? <Alert type="info" message={infoMessage} /> : null}
+        {!captchaEnabled ? (
+          <Alert
+            type="error"
+            message="CAPTCHA is not configured. Set NEXT_PUBLIC_TURNSTILE_SITE_KEY in environment variables."
+          />
+        ) : null}
         <div className="grid-form">
           <form action={signInWithEmail} className="grid-form">
             <input type="email" name="email" placeholder="Email" required />
             <input type="password" name="password" placeholder="Password" required minLength={6} />
+            {captchaEnabled ? (
+              <div className="captcha-wrap">
+                <div
+                  className="cf-turnstile"
+                  data-sitekey={captchaSiteKey}
+                  data-response-field-name="captcha_token"
+                />
+              </div>
+            ) : null}
             <button type="submit">Sign in</button>
           </form>
           <form action={signUpWithEmail} className="grid-form">
             <input type="email" name="email" placeholder="Email" required />
             <input type="password" name="password" placeholder="Password" required minLength={6} />
+            {captchaEnabled ? (
+              <div className="captcha-wrap">
+                <div
+                  className="cf-turnstile"
+                  data-sitekey={captchaSiteKey}
+                  data-response-field-name="captcha_token"
+                />
+              </div>
+            ) : null}
             <button type="submit">Sign up</button>
           </form>
         </div>
@@ -68,6 +102,7 @@ export default async function HomePage({ searchParams }: PageProps) {
   const params = await Promise.resolve(searchParams ?? {});
   const errorMessage = firstParam(params.error);
   const infoMessage = firstParam(params.info);
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   const supabase = await createServerSupabaseClient();
   const {
@@ -75,7 +110,7 @@ export default async function HomePage({ searchParams }: PageProps) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return <AuthCard errorMessage={errorMessage} infoMessage={infoMessage} />;
+    return <AuthCard errorMessage={errorMessage} infoMessage={infoMessage} captchaSiteKey={captchaSiteKey} />;
   }
 
   const members = await getMembers();
